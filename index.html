@@ -53,6 +53,11 @@
   .interruptor input:checked::after { transform:translateX(18px); }
   .vacio { text-align:center; color:var(--gris); padding:28px 16px; }
   .vacio img { width:88px; height:88px; border-radius:22px; margin-bottom:10px; }
+  .pubs { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:10px; }
+  .pubs button { border:2px solid #eadde3; background:#fff; border-radius:12px; padding:0; overflow:hidden; text-align:left; }
+  .pubs button[aria-pressed=true] { border-color:var(--rosa); }
+  .pubs img { width:100%; aspect-ratio:1; object-fit:cover; display:block; background:#eee; }
+  .pubs small { display:block; padding:4px 6px; font-size:11px; color:var(--gris); max-height:3.4em; overflow:hidden; }
 </style>
 </head>
 <body>
@@ -95,6 +100,14 @@
       <label for="respuesta_publica">Respuesta pública en el comentario (opcional)</label>
       <input id="respuesta_publica" type="text" maxlength="950" placeholder="Te lo envié por privado 📩">
 
+      <label for="elegir-pub">¿En qué publicación?</label>
+      <p class="ayuda" id="pub-actual"></p>
+      <div class="fila" style="justify-content:flex-start;margin-top:8px">
+        <button type="button" class="suave" id="elegir-pub">Elegir publicación</button>
+        <button type="button" class="enlace" id="todas-pub" hidden>En todas</button>
+      </div>
+      <div class="pubs" id="pub-lista" hidden></div>
+
       <label class="interruptor" style="margin-top:20px">
         <input type="checkbox" id="pedir_seguir"> Pedir que me sigan para regalar el contenido
       </label>
@@ -125,7 +138,7 @@ let cuentas = [], cuenta = null, editando = null;
 async function pedir(cuerpo) {
   let res, datos;
   try {
-    res = await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ clave, ...cuerpo }) });
+    res = await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ clave, cuenta_ig_id: cuenta?.id, ...cuerpo }) });
     datos = await res.json();
   } catch {
     throw new Error("Sin conexión. Revisa el internet e inténtalo otra vez.");
@@ -161,6 +174,7 @@ async function entrar() {
 
 async function elegir(c) {
   cuenta = c;
+  $("cuentas").hidden = cuentas.length < 2; // un salón con su clave solo ve su cuenta
   $("cuentas").replaceChildren(...cuentas.map((x) => {
     const b = crear("button", "", x.nombre);
     b.type = "button";
@@ -208,6 +222,7 @@ function pintar(reglas) {
     t.append(arriba, crear("p", "texto", r.mensaje));
     if (r.pedir_seguir) t.append(crear("span", "etiqueta", "Pide que te sigan"));
     if (r.respuesta_publica) t.append(crear("span", "etiqueta", "Responde en público"));
+    if (r.media_id) t.append(crear("span", "etiqueta", "Solo en una publicación"));
     const abajo = crear("div", "fila");
     const editar = crear("button", "suave", "Editar");
     editar.onclick = () => abrirForm(r);
@@ -229,8 +244,62 @@ async function cambiar(cuerpo) {
   }
 }
 
+let media = "", infoMedia = null; // publicación elegida para la regla ("" = todas)
+
+function pintarMedia() {
+  $("pub-actual").textContent = !media
+    ? "Vale para todas las publicaciones y reels."
+    : infoMedia
+    ? `Solo en: ${infoMedia.texto || "publicación del " + infoMedia.fecha.slice(0, 10)}`
+    : "Solo en una publicación que elegiste antes.";
+  $("todas-pub").hidden = !media;
+}
+
+$("elegir-pub").onclick = async () => {
+  const lista = $("pub-lista");
+  if (!lista.hidden) return void (lista.hidden = true);
+  lista.textContent = "Cargando…";
+  lista.hidden = false;
+  try {
+    const { publicaciones } = await pedir({ accion: "publicaciones" });
+    if (!publicaciones.length) return void (lista.textContent = "Esta cuenta no tiene publicaciones.");
+    lista.replaceChildren(...publicaciones.map((p) => {
+      const b = crear("button");
+      b.type = "button";
+      b.setAttribute("aria-pressed", p.id === media);
+      if (p.miniatura.startsWith("https://")) {
+        const img = crear("img");
+        img.src = p.miniatura;
+        img.alt = "";
+        img.loading = "lazy";
+        b.append(img);
+      }
+      b.append(crear("small", "", `${p.fecha.slice(0, 10)} · ${p.texto || p.tipo}`));
+      b.onclick = () => {
+        media = p.id;
+        infoMedia = p;
+        lista.hidden = true;
+        pintarMedia();
+      };
+      return b;
+    }));
+  } catch (e) {
+    lista.textContent = e.message;
+  }
+};
+
+$("todas-pub").onclick = () => {
+  media = "";
+  infoMedia = null;
+  pintarMedia();
+};
+
 function abrirForm(r) {
   editando = r || null;
+  media = r?.media_id || "";
+  infoMedia = null;
+  $("pub-lista").hidden = true;
+  pintarMedia();
   $("titulo-form").textContent = r ? "Editar regla" : "Nueva regla";
   for (const c of CAMPOS) $(c).value = r?.[c] || "";
   $("pedir_seguir").checked = !!r?.pedir_seguir;
@@ -260,7 +329,7 @@ $("form-entrada").onsubmit = async (ev) => {
 
 $("form-regla").onsubmit = async (ev) => {
   ev.preventDefault();
-  const regla = { cuenta_ig_id: cuenta.id, pedir_seguir: $("pedir_seguir").checked };
+  const regla = { cuenta_ig_id: cuenta.id, pedir_seguir: $("pedir_seguir").checked, media_id: media };
   for (const c of CAMPOS) regla[c] = $(c).value;
   $("guardar").disabled = true;
   try {
