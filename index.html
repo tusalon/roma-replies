@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Roma Replies</title>
+<meta name="theme-color" content="#e83387">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  :root { --rosa:#e83387; --rosa-osc:#c21f6c; --rosa-claro:#fde8f2; --negro:#1a1a1a; --gris:#666; --fondo:#faf6f8; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  [hidden] { display:none !important; }
+  body { font-family:Inter,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--fondo); color:var(--negro); font-size:15px; line-height:1.45; }
+  main { max-width:520px; margin:0 auto; padding:16px 16px 40px; }
+  button { font:inherit; cursor:pointer; }
+  :focus-visible { outline:3px solid var(--negro); outline-offset:2px; }
+  .boton { width:100%; border:0; border-radius:99px; background:var(--rosa); color:#fff; font-weight:700; font-size:17px; padding:14px 24px; }
+  .boton:active { background:var(--rosa-osc); }
+  .boton:disabled { opacity:.5; cursor:default; }
+  .suave { background:none; border:2px solid var(--rosa); color:var(--rosa-osc); border-radius:99px; font-weight:600; padding:8px 16px; }
+  .enlace { background:none; border:0; color:var(--gris); text-decoration:underline; padding:8px; }
+  .tarjeta { background:#fff; border-radius:16px; padding:16px; box-shadow:0 2px 8px rgba(0,0,0,.06); margin-bottom:12px; }
+  label { display:block; font-weight:600; margin:16px 0 6px; }
+  .ayuda { color:var(--gris); font-size:13px; margin-top:4px; }
+  input[type=text], input[type=password], textarea { width:100%; font:inherit; background:#fff; border:2px solid #eadde3; border-radius:12px; padding:13px 14px; }
+  input:focus, textarea:focus { border-color:var(--rosa); }
+  textarea { min-height:96px; resize:vertical; }
+  .error { color:#b91c1c; font-weight:600; min-height:1.45em; margin:10px 0; }
+  header { display:flex; align-items:center; gap:10px; margin-bottom:14px; }
+  header img { width:48px; height:48px; border-radius:14px; }
+  header h1 { font-size:20px; flex:1; line-height:1.15; }
+  header h1 small { display:block; font-size:13px; font-weight:500; color:var(--gris); }
+  #entrada { text-align:center; padding-top:56px; }
+  #entrada img { width:128px; height:128px; border-radius:32px; box-shadow:0 8px 24px rgba(232,51,135,.25); }
+  #entrada h1 { font-size:28px; margin:16px 0 4px; }
+  #entrada form { margin-top:24px; text-align:left; }
+  #cuentas { display:flex; flex-wrap:wrap; gap:8px; padding-bottom:12px; }
+  #cuentas button {border:2px solid #eadde3; background:#fff; border-radius:99px; padding:9px 16px; font-weight:600; }
+  #cuentas button[aria-pressed=true] { background:var(--rosa); border-color:var(--rosa); color:#fff; }
+  .aviso { background:#fff7e6; border:1px solid #f5d99b; border-radius:12px; padding:12px 14px; margin:6px 0 14px; font-size:14px; }
+  .palabra { font-size:20px; font-weight:800; color:var(--rosa-osc); overflow-wrap:anywhere; }
+  .fila { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .texto { margin:6px 0 10px; color:#333; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .etiqueta { display:inline-block; background:var(--rosa-claro); color:var(--rosa-osc); border-radius:99px; padding:3px 10px; font-size:12px; font-weight:700; margin:0 6px 8px 0; }
+  .apagada .palabra, .apagada .texto { opacity:.45; }
+  .interruptor { display:flex; align-items:center; gap:8px; font-weight:600; margin:0; cursor:pointer; }
+  .interruptor input { appearance:none; flex:none; width:46px; height:28px; border-radius:99px; background:#cfc4c9; position:relative; cursor:pointer; transition:background .15s; }
+  .interruptor input::after { content:""; position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:50%; background:#fff; transition:transform .15s; }
+  .interruptor input:checked { background:var(--rosa); }
+  .interruptor input:checked::after { transform:translateX(18px); }
+  .vacio { text-align:center; color:var(--gris); padding:28px 16px; }
+  .vacio img { width:88px; height:88px; border-radius:22px; margin-bottom:10px; }
+</style>
+</head>
+<body>
+<main>
+  <section id="entrada">
+    <img src="icon-192.png" alt="Logo de bookwithroma: una pug rosa con un calendario">
+    <h1>Roma Replies</h1>
+    <p class="ayuda">Respuestas automáticas de Instagram</p>
+    <form id="form-entrada">
+      <label for="clave">Clave</label>
+      <input id="clave" type="password" autocomplete="current-password" required>
+      <p class="error" id="error-entrada" role="alert"></p>
+      <button class="boton">Entrar</button>
+    </form>
+  </section>
+
+  <section id="panel" hidden>
+    <header>
+      <img src="icon-192.png" alt="">
+      <h1>Roma Replies <small>Respuestas automáticas</small></h1>
+      <button class="suave" id="instalar" hidden>Instalar</button>
+      <button class="enlace" id="salir">Salir</button>
+    </header>
+
+    <div id="lista-vista">
+      <nav id="cuentas" aria-label="Cuentas de Instagram"></nav>
+      <p class="aviso" id="aviso" hidden></p>
+      <p class="error" id="error-lista" role="alert"></p>
+      <div id="reglas"></div>
+      <button class="boton" id="nueva">+ Nueva regla</button>
+    </div>
+
+    <form id="form-regla" class="tarjeta" hidden>
+      <h2 id="titulo-form">Nueva regla</h2>
+      <label for="palabra">Palabra que deben comentar</label>
+      <input id="palabra" type="text" maxlength="60" required placeholder="CATALOGO" autocapitalize="characters">
+      <label for="mensaje">Mensaje privado que reciben</label>
+      <textarea id="mensaje" maxlength="950" required placeholder="¡Hola {username}! Aquí tienes: https://…"></textarea>
+      <p class="ayuda">{username} se cambia por el nombre de la persona.</p>
+      <label for="respuesta_publica">Respuesta pública en el comentario (opcional)</label>
+      <input id="respuesta_publica" type="text" maxlength="950" placeholder="Te lo envié por privado 📩">
+
+      <label class="interruptor" style="margin-top:20px">
+        <input type="checkbox" id="pedir_seguir"> Pedir que me sigan para regalar el contenido
+      </label>
+      <div id="seguir" hidden>
+        <p class="ayuda">Primero le llega un botón. Si ya te sigue, recibe tu mensaje; si no, le pide que te siga.</p>
+        <label for="mensaje_inicial">Mensaje con el botón «Quiero el enlace»</label>
+        <textarea id="mensaje_inicial" maxlength="600" placeholder="¡Hola {username}! Toca el botón y te lo envío 👇"></textarea>
+        <label for="mensaje_no_sigue">Si todavía no te sigue (botón «Ya te sigo»)</label>
+        <textarea id="mensaje_no_sigue" maxlength="600" placeholder="Esto es solo para mis seguidores 💕 Sígueme, espera un minuto y toca el botón."></textarea>
+      </div>
+
+      <p class="error" id="error-regla" role="alert"></p>
+      <button class="boton" id="guardar">Guardar</button>
+      <p style="text-align:center"><button type="button" class="enlace" id="cancelar">Cancelar</button></p>
+    </form>
+  </section>
+</main>
+
+<script>
+const API = ["localhost", "127.0.0.1"].includes(location.hostname)
+  ? "/api"
+  : "https://zorhclhvykikaachfrmp.supabase.co/functions/v1/panel";
+const CAMPOS = ["palabra", "mensaje", "respuesta_publica", "mensaje_inicial", "mensaje_no_sigue"];
+const $ = (id) => document.getElementById(id);
+let clave = sessionStorage.getItem("clave") || "";
+let cuentas = [], cuenta = null, editando = null;
+
+async function pedir(cuerpo) {
+  let res, datos;
+  try {
+    res = await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ clave, ...cuerpo }) });
+    datos = await res.json();
+  } catch {
+    throw new Error("Sin conexión. Revisa el internet e inténtalo otra vez.");
+  }
+  if (res.status === 401) salir("Clave incorrecta");
+  if (!res.ok) throw new Error(datos.error || "Algo falló");
+  return datos;
+}
+
+function crear(etiqueta, clase, texto) {
+  const e = document.createElement(etiqueta);
+  if (clase) e.className = clase;
+  if (texto !== undefined) e.textContent = texto; // nunca innerHTML con datos
+  return e;
+}
+
+function salir(mensaje = "") {
+  clave = "";
+  sessionStorage.removeItem("clave");
+  $("panel").hidden = true;
+  $("entrada").hidden = false;
+  $("error-entrada").textContent = mensaje;
+}
+
+async function entrar() {
+  cuentas = (await pedir({ accion: "cuentas" })).cuentas;
+  sessionStorage.setItem("clave", clave);
+  $("entrada").hidden = true;
+  $("panel").hidden = false;
+  cerrarForm();
+  await elegir(cuenta ? cuentas.find((c) => c.usuario === cuenta.usuario) : cuentas[0]);
+}
+
+async function elegir(c) {
+  cuenta = c;
+  $("cuentas").replaceChildren(...cuentas.map((x) => {
+    const b = crear("button", "", x.nombre);
+    b.type = "button";
+    b.setAttribute("aria-pressed", x.usuario === c.usuario);
+    b.onclick = () => elegir(x);
+    return b;
+  }));
+  $("aviso").hidden = c.conectada;
+  $("aviso").textContent = c.id
+    ? `@${c.usuario} todavía no tiene su llave: puedes preparar reglas, pero no responderá hasta conectarla.`
+    : `@${c.usuario} está pendiente de conectar con Meta. Cuando se conecte podrás crear sus reglas.`;
+  $("nueva").hidden = !c.id;
+  $("error-lista").textContent = "";
+  $("reglas").replaceChildren();
+  if (!c.id) return;
+  try {
+    const { reglas } = await pedir({ accion: "listar", cuenta_ig_id: c.id });
+    if (cuenta === c) pintar(reglas);
+  } catch (e) {
+    $("error-lista").textContent = e.message;
+  }
+}
+
+function pintar(reglas) {
+  if (!reglas.length) {
+    const v = crear("div", "vacio");
+    const img = crear("img");
+    img.src = "icon-192.png";
+    img.alt = "";
+    v.append(img, crear("p", "", "Aún no hay reglas en esta cuenta. Crea la primera."));
+    $("reglas").replaceChildren(v);
+    return;
+  }
+  $("reglas").replaceChildren(...reglas.map((r) => {
+    const t = crear("article", "tarjeta" + (r.activo ? "" : " apagada"));
+    const arriba = crear("div", "fila");
+    const interruptor = crear("label", "interruptor");
+    const marca = crear("input");
+    marca.type = "checkbox";
+    marca.checked = r.activo;
+    marca.setAttribute("aria-label", `Regla ${r.palabra} encendida`);
+    marca.onchange = () => cambiar({ accion: "editar", id: r.id, regla: { activo: marca.checked } });
+    interruptor.append(marca);
+    arriba.append(crear("span", "palabra", r.palabra), interruptor);
+    t.append(arriba, crear("p", "texto", r.mensaje));
+    if (r.pedir_seguir) t.append(crear("span", "etiqueta", "Pide que te sigan"));
+    if (r.respuesta_publica) t.append(crear("span", "etiqueta", "Responde en público"));
+    const abajo = crear("div", "fila");
+    const editar = crear("button", "suave", "Editar");
+    editar.onclick = () => abrirForm(r);
+    const borrar = crear("button", "enlace", "Borrar");
+    borrar.onclick = () => confirm(`¿Borrar la regla «${r.palabra}»?`) && cambiar({ accion: "borrar", id: r.id });
+    abajo.append(editar, borrar);
+    t.append(abajo);
+    return t;
+  }));
+}
+
+async function cambiar(cuerpo) {
+  try {
+    await pedir(cuerpo);
+    await elegir(cuenta);
+  } catch (e) {
+    await elegir(cuenta);
+    $("error-lista").textContent = e.message;
+  }
+}
+
+function abrirForm(r) {
+  editando = r || null;
+  $("titulo-form").textContent = r ? "Editar regla" : "Nueva regla";
+  for (const c of CAMPOS) $(c).value = r?.[c] || "";
+  $("pedir_seguir").checked = !!r?.pedir_seguir;
+  $("seguir").hidden = !r?.pedir_seguir;
+  $("error-regla").textContent = "";
+  $("lista-vista").hidden = true;
+  $("form-regla").hidden = false;
+  scrollTo(0, 0);
+}
+
+function cerrarForm() {
+  $("form-regla").hidden = true;
+  $("lista-vista").hidden = false;
+}
+
+$("form-entrada").onsubmit = async (ev) => {
+  ev.preventDefault();
+  clave = $("clave").value;
+  $("error-entrada").textContent = "";
+  try {
+    await entrar();
+    $("clave").value = "";
+  } catch (e) {
+    $("error-entrada").textContent = e.message;
+  }
+};
+
+$("form-regla").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const regla = { cuenta_ig_id: cuenta.id, pedir_seguir: $("pedir_seguir").checked };
+  for (const c of CAMPOS) regla[c] = $(c).value;
+  $("guardar").disabled = true;
+  try {
+    await pedir(editando ? { accion: "editar", id: editando.id, regla } : { accion: "crear", regla });
+    cerrarForm();
+    await elegir(cuenta);
+  } catch (e) {
+    $("error-regla").textContent = e.message;
+  } finally {
+    $("guardar").disabled = false;
+  }
+};
+
+$("pedir_seguir").onchange = () => ($("seguir").hidden = !$("pedir_seguir").checked);
+$("nueva").onclick = () => abrirForm();
+$("cancelar").onclick = cerrarForm;
+$("salir").onclick = () => salir();
+
+let instalacion;
+addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  instalacion = e;
+  $("instalar").hidden = false;
+});
+$("instalar").onclick = async () => {
+  await instalacion.prompt();
+  $("instalar").hidden = true;
+};
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+if (clave) entrar().catch((e) => salir(e.message));
+</script>
+</body>
+</html>
